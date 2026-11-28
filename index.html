@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>出图加速器 · 提示词拼装 + 一键跳转</title>
+<meta name="description" content="设计院效果图提效：模块化拼提示词，一键复制并打开即梦/万相/建筑学长">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%232563eb%22/><path d=%22M9 22V10h5a4 4 0 0 1 0 8H9M9 18h5%22 stroke=%22%23ffffff%22 stroke-width=%222.4%22 fill=%22none%22/></svg>">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2563eb">
+<meta property="og:type" content="website">
+<meta property="og:title" content="出图加速器 · 提示词拼装 + 一键跳转">
+<meta property="og:description" content="设计院效果图提效工具：点选式拼提示词，一键复制并打开即梦/万相/建筑学长">
+<meta property="og:image" content="docs/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="assets/icon.svg">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">RF</div>
+      <div>
+        <b>出图加速器</b>
+        <span>RENDER FAST</span>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <a href="#/workbench"><span data-ico="wand"></span>工作台</a>
+      <a href="#/presets"><span data-ico="grid"></span>常用组合<span class="n" id="n-presets">12</span></a>
+      <a href="#/tools"><span data-ico="plug"></span>外接工具<span class="n" id="n-tools">5</span></a>
+      <a href="#/history"><span data-ico="clock"></span>历史<span class="n" id="n-hist">0</span></a>
+      <a href="#/guide"><span data-ico="book"></span>怎么用</a>
+    </nav>
+
+    <div class="side-foot">
+      <div class="daily" id="daily"></div>
+      <div class="muted">v0.1 · 免费使用 · 数据只存在本机浏览器</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn ghost sm" id="menu" style="display:none" aria-label="菜单"><span data-ico="menu"></span></button>
+      <div class="crumb" id="crumb">工作台</div>
+      <div class="top-right">
+        <span class="chip" id="shortcut-hint">Ctrl + Enter 复制</span>
+        <button class="btn sm" id="btn-help">怎么用</button>
+      </div>
+    </header>
+
+    <main class="view" id="view"></main>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<div class="backdrop" id="backdrop" hidden>
+  <div class="modal" id="modal">
+    <div class="modal-h"><span id="modal-title">设置</span><button id="modal-x">×</button></div>
+    <div class="modal-b" id="modal-body"></div>
+    <div class="modal-f" id="modal-foot"></div>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+<script>
+  // 图标占位（app.js 会把 [data-ico] 换成 SVG）
+  document.querySelectorAll("[data-ico]").forEach(function (el) {
+    var n = el.getAttribute("data-ico");
+    var map = {
+      wand: '<path d="M15 4l5 5L8 21H3v-5z"/><path d="M13 6l5 5"/><path d="M5 3v3M3.5 4.5h3M19 15v3M17.5 16.5h3"/>',
+      grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+      plug: '<path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/>',
+      clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+      book: '<path d="M5 4.5h8a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M19 4.5h-4v15.5h2a2 2 0 0 0 2-2z"/>',
+      menu: '<path d="M4 6.5h16M4 12h16M4 17.5h16"/>'
+    };
+    el.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (map[n] || "") + "</svg>";
+  });
+</script>
+</body>
+</html>

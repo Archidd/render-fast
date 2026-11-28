@@ -1,0 +1,19 @@
+{
+  "name": "出图加速器 · Render Fast",
+  "short_name": "出图加速器",
+  "description": "设计院效果图提效：模块化拼提示词，一键复制并打开即梦/万相/建筑学长。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f8fd",
+  "theme_color": "#2563eb",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

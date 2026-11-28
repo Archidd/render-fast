@@ -1,0 +1,13 @@
+﻿# 系统
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 依赖与工具
+node_modules/
+.tools/
+*.log
+
+# 本地临时
+.env
+.env.local
