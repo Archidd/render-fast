@@ -493,7 +493,7 @@ function openToolSettings(id) {
         <label class="field">一句话说明
           <input class="input" id="ts-best" value="${tool.best}">
         </label>
-        <div class="tiny muted" style="line-height:1.7">Aidmaster 的网址我没法确认，第一次用请自己填一次，之后会记住。建筑学长已预置。</div>
+        <div class="tiny muted" style="line-height:1.7">网址都已预置好；如果哪天站点换域名了，在这里改一次即可，会记住。</div>
       </div>`),
     footer: String(tpl`<button class="btn ghost" data-close>取消</button><button class="btn primary" id="ts-save">保存</button>`),
     onMount(root, close) {

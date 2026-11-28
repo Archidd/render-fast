@@ -45,11 +45,11 @@ export const TOOLS = [
     id: "aidmaster",
     name: "Aidmaster",
     vendor: "自定义",
-    url: "",
+    url: "https://www.aidmaster.cn/",
     color: "#C9788F",
-    best: "按你的工作流补",
+    best: "AI 设计工具",
     ratio: "4:5",
-    tip: "第一次用请先把网址填上（右侧 ⋯ 里设置）",
+    tip: "已预置网址，可直接用；不对就点 ⋯ 改",
   },
 ];
 
