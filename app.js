@@ -435,7 +435,7 @@ function updateStatusBar() {
   if (state.route === "flow") {
     const a = document.getElementById("st-sel");
     const b = document.getElementById("st-len");
-    if (a) a.textContent = String((FLOW.style || []).length + (FLOW.material || []).length + (FLOW.quality || []).length + 2);
+    if (a) a.textContent = String((FLOW.style || []).length + (FLOW.material || []).length + (FLOW.quality || []).length + (FLOW.mood || []).length + 3);
     if (b) b.textContent = String(polishFlow().polished.length);
     return;
   }
@@ -876,6 +876,8 @@ const FLOW = {
   style: ["现代简约"],
   material: ["米白色真石漆"],
   light: "上午侧光",
+  lens: "人视平视",
+  mood: ["干净克制"],
   quality: ["写实摄影", "8K 高清"],
   neg: ["text", "watermark", "people", "distort"],
   ratio: "4:5",
@@ -907,6 +909,8 @@ function polishFlow(f = FLOW) {
   const styleText = styles.length ? styles.join("、") : "";
   const matText = mats.join("、");
   const light = f.light || "";
+  const lens = f.lens || "人视平视";
+  const mood = dedupe(f.mood || []).slice(0, 1);
   const qText = quality.join("、");
 
   if ((f.style || []).length !== dedupe(f.style || []).length) notes.push("去掉了重复的风格词");
@@ -914,7 +918,7 @@ function polishFlow(f = FLOW) {
   const natural = [
     `${f.type}效果图。`,
     styleText ? `整体采用${styleText}风格${matText ? `，主材为${matText}` : ""}。` : matText ? `主材为${matText}。` : "",
-    light || qText ? `光线为${light || "自然光"}，视角为人视平视${qText ? `；画面为${qText}` : ""}${f.ratio ? `，比例 ${f.ratio}` : ""}。` : "",
+    light || qText ? `光线为${light || "自然光"}，视角为${lens}${mood.length ? `，氛围${mood[0]}` : ""}${qText ? `；画面为${qText}` : ""}${f.ratio ? `，比例 ${f.ratio}` : ""}。` : "",
     extra ? `补充：${extra}。` : "",
   ].filter(Boolean).join("");
 
@@ -923,7 +927,8 @@ function polishFlow(f = FLOW) {
     styleText ? `${styleText}风格` : "",
     matText,
     light,
-    "人视平视",
+    lens,
+    ...mood,
     qText,
     f.ratio ? `比例 ${f.ratio}` : "",
   ].filter(Boolean).join("，") + "。";
@@ -934,7 +939,8 @@ function polishFlow(f = FLOW) {
     ...styles,
     ...mats,
     light,
-    "人视平视",
+    lens,
+    ...mood,
     ...quality,
     f.ratio ? "比例 " + f.ratio : "",
     extra,
@@ -1041,14 +1047,19 @@ function pageFlow() {
       <div class="card-head"><span class="idx">02</span><h3>写描述</h3><span class="sp"></span><span class="tiny muted">只补模型看不出来的</span></div>
       <div class="pad" style="display:flex;flex-direction:column;gap:12px">
         <div style="display:grid;grid-template-columns:1fr 120px;gap:10px">
-          <label class="field">建筑类型<select class="select" id="flowType">${join(FLOW_TYPES.map((t) => tpl`<option ${t === FLOW.type ? "selected" : ""}>${t}</option>`))}</select></label>
-          <label class="field">比例<select class="select" id="flowRatio">${join(["4:5", "3:4", "16:9", "4:3", "1:1"].map((t) => tpl`<option ${t === FLOW.ratio ? "selected" : ""}>${t}</option>`))}</select></label>
+          <label class="field">建筑类型<select class="select" id="flowType">${join(group("type").options.map((o) => tpl`<option ${o.zh === FLOW.type ? "selected" : ""}>${o.zh}</option>`))}</select></label>
+          <label class="field">比例<select class="select" id="flowRatio">${join(["4:5", "3:4", "16:9", "4:3", "1:1", "9:16"].map((t) => tpl`<option ${t === FLOW.ratio ? "selected" : ""}>${t}</option>`))}</select></label>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
           <label class="field">层数<input class="input" id="flowFloors" value="${FLOW.floors}"></label>
           <label class="field">项目名（仅记录）<input class="input" id="flowName" value="${FLOW.name}" placeholder="合肥师范宿舍"></label>
         </div>
         <label class="field">补充描述<textarea class="textarea" id="flowExtra" rows="3" placeholder="如：首层架空、屋顶有设备层；裙房三层">${FLOW.extra}</textarea></label>
+        <div class="grp"><div class="grp-h"><b>风格</b><span>与「放图」同步，最多 2 个</span></div>${flowChips("style", group("style").options.map((o) => o.zh), FLOW.style)}</div>
+        <div class="grp"><div class="grp-h"><b>主材</b><span>具体材质名</span></div>${flowChips("material", group("material").options.map((o) => o.zh), FLOW.material)}</div>
+        <div class="grp"><div class="grp-h"><b>光线</b><span>只选一个</span></div>${flowChips("light", group("light").options.map((o) => o.zh), [FLOW.light])}</div>
+        <div class="grp"><div class="grp-h"><b>镜头</b><span>只选一个</span></div>${flowChips("lens", group("lens").options.map((o) => o.zh), [FLOW.lens])}</div>
+        <div class="grp"><div class="grp-h"><b>氛围</b><span>最多选 1 个</span></div>${flowChips("mood", group("mood").options.map((o) => o.zh), FLOW.mood)}</div>
         <div class="grp"><div class="grp-h"><b>画质</b><span>基本必选</span></div>${flowChips("quality", FLOW_QUALITY, FLOW.quality)}</div>
         <div class="grp"><div class="grp-h"><b>负面词</b><span>明确不要的</span></div>${flowChips("neg", NEGATIVES.map((n) => n.zh), FLOW.neg.map((id) => (NEGATIVES.find((n) => n.id === id) || {}).zh).filter(Boolean))}</div>
       </div>` : ""}
@@ -1096,7 +1107,7 @@ function pageFlow() {
           <div class="task-thumbs">${FLOW.model ? tpl`<img src="${FLOW.model}">` : ""}${join(FLOW.refs.map((s) => tpl`<img src="${s}">`))}</div>
           <div class="tiny muted" style="display:flex;justify-content:space-between"><span>草模</span><b>${FLOW.model ? "已放" : "未放"}</b></div>
           <div class="tiny muted" style="display:flex;justify-content:space-between"><span>参考图</span><b>${FLOW.refs.length} 张</b></div>
-          <div class="tiny muted" style="display:flex;justify-content:space-between"><span>已选词</span><b>${(FLOW.style.length + FLOW.material.length + FLOW.quality.length + 2)}</b></div>
+          <div class="tiny muted" style="display:flex;justify-content:space-between"><span>已选词</span><b>${(FLOW.style.length + FLOW.material.length + FLOW.quality.length + FLOW.mood.length + 3)}</b></div>
           <div class="tiny muted" style="display:flex;justify-content:space-between"><span>比例</span><b>${FLOW.ratio}</b></div>
           <div class="tiny muted" style="display:flex;justify-content:space-between"><span>润色后字数</span><b>${r.polished.length}</b></div>
         </div>
@@ -1178,8 +1189,10 @@ function bindFlow() {
   $$("[data-fg]").forEach((el) => (el.onclick = () => {
     const g = el.dataset.fg;
     const v = el.dataset.fv;
-    if (g === "light" || g === "neg") {
+    if (g === "light" || g === "neg" || g === "lens" || g === "mood") {
       if (g === "light") FLOW.light = v;
+      else if (g === "lens") FLOW.lens = v;
+      else if (g === "mood") FLOW.mood = [v];
       else {
         const id = (NEGATIVES.find((n) => n.zh === v) || {}).id;
         if (id) FLOW.neg = FLOW.neg.includes(id) ? FLOW.neg.filter((x) => x !== id) : [...FLOW.neg, id];
