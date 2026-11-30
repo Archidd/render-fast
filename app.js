@@ -998,46 +998,47 @@ function flowChips(group, items, selected) {
 
 function pageFlow() {
   const r = polishFlow();
+  const pickChunks = (gid) => group(gid).options;
   return tpl`
   <div class="flow-stepper">
-    ${[1, 2, 3, 4].map((n) => tpl`<div class="fstep ${FLOW.step === n ? "on" : ""} ${FLOW.step > n ? "done" : ""}" data-fstep="${n}"><span class="no">0${n}</span><span class="t">${["放草模", "选参考", "写描述", "任务卡"][n - 1]}</span></div>`).reduce((a, b, i) => i ? raw(String(a) + `<div class="fline ${FLOW.step > i ? "done" : ""}"></div>` + String(b)) : b, raw(""))}
+    ${[1, 2, 3].map((n) => tpl`<div class="fstep ${FLOW.step === n ? "on" : ""} ${FLOW.step > n ? "done" : ""}" data-fstep="${n}"><span class="no">0${n}</span><span class="t">${["放图", "写描述", "任务卡"][n - 1]}</span></div>`).reduce((a, b, i) => i ? raw(String(a) + `<div class="fline ${FLOW.step > i ? "done" : ""}"></div>` + String(b)) : b, raw(""))}
   </div>
 
   <div class="flow-grid">
     <div class="card">
       ${FLOW.step === 1 ? tpl`
-      <div class="card-head"><span class="idx">01</span><h3>放草模</h3><span class="sp"></span><span class="tiny muted">只本地预览，不上传</span></div>
-      <div class="pad" style="display:flex;flex-direction:column;gap:12px">
-        <div class="drop" id="flowDropModel">
-          <div class="ic">${ico("plus", 16)}</div>
-          <b>拖入草模截图，或点击选择</b>
-          <span>建议正投影或两点透视，画面里不要带文字标注</span>
+      <div class="card-head"><span class="idx">01</span><h3>放图</h3><span class="sp"></span><span class="tiny muted">草模定结构 · 参考定风格 · 都只在本机</span></div>
+      <div class="pad flow-pair">
+        <div class="pair-col">
+          <div class="pair-h"><b>草模</b><span>决定结构，必放</span></div>
+          <div class="drop ${FLOW.model ? "has" : ""}" id="flowDropModel">
+            <div class="ic">${ico("plus", 16)}</div>
+            <b>${FLOW.model ? "已放 1 张，可换一张" : "拖入草模截图，或点击选择"}</b>
+            <span>正投影或两点透视，别带文字标注</span>
+          </div>
+          <input type="file" id="flowFileModel" accept="image/*" hidden>
+          <div class="thumbs" id="flowModelThumbs">${FLOW.model ? tpl`<span class="upthumb"><img src="${FLOW.model}"><span class="x" data-flow-rm="model">×</span></span>` : ""}</div>
+          <label class="ck on" data-ck><span class="box">✓</span><span><b>视角正、不变形</b><span>正投影最稳；斜拍会带强透视</span></span></label>
+          <label class="ck on" data-ck><span class="box">✓</span><span><b>没有文字标注</b><span>尺寸、轴号会被画进图里</span></span></label>
+          <label class="ck" data-ck><span class="box"></span><span><b>层数清楚</b><span>不清时在描述里补「共 ${FLOW.floors || 11} 层」</span></span></label>
         </div>
-        <input type="file" id="flowFileModel" accept="image/*" hidden>
-        <div class="thumbs" id="flowModelThumbs">${FLOW.model ? tpl`<span class="upthumb"><img src="${FLOW.model}"><span class="x" data-flow-rm="model">×</span></span>` : ""}</div>
-        <div class="grp-h"><b>发图前自检</b><span>这三条不过，图生图会跑偏</span></div>
-        <label class="ck on" data-ck><span class="box">✓</span><span><b>视角正、不变形</b><span>正投影或两点透视；手机斜拍会带强透视</span></span></label>
-        <label class="ck on" data-ck><span class="box">✓</span><span><b>没有文字标注</b><span>尺寸、轴号、图名会被当成画面内容画进去</span></span></label>
-        <label class="ck" data-ck><span class="box"></span><span><b>层数与开间清楚</b><span>不清时补一句「共 ${FLOW.floors || 11} 层」</span></span></label>
+        <div class="pair-col">
+          <div class="pair-h"><b>风格参考</b><span>决定「像不像」，可选 1–3 张</span></div>
+          <div class="drop ${FLOW.refs.length ? "has" : ""}" id="flowDropRef">
+            <div class="ic">${ico("plus", 16)}</div>
+            <b>${FLOW.refs.length ? `已放 ${FLOW.refs.length} 张，可继续加` : "拖入参考图，或点击选择"}</b>
+            <span>照片、效果图都行；只在本机预览</span>
+          </div>
+          <input type="file" id="flowFileRef" accept="image/*" multiple hidden>
+          <div class="thumbs" id="flowRefThumbs">${join(FLOW.refs.map((src, i) => tpl`<span class="upthumb"><img src="${src}"><span class="x" data-flow-rm="ref" data-i="${i}">×</span></span>`))}</div>
+          <div class="grp"><div class="grp-h"><b>风格</b><span>最多 2 个</span></div>${flowChips("style", pickChunks("style").map((o) => o.zh), FLOW.style)}</div>
+          <div class="grp"><div class="grp-h"><b>主材</b><span>具体材质名</span></div>${flowChips("material", pickChunks("material").map((o) => o.zh), FLOW.material)}</div>
+          <div class="grp"><div class="grp-h"><b>光线</b><span>只选一个</span></div>${flowChips("light", pickChunks("light").map((o) => o.zh), [FLOW.light])}</div>
+        </div>
       </div>` : ""}
 
       ${FLOW.step === 2 ? tpl`
-      <div class="card-head"><span class="idx">02</span><h3>选参考</h3><span class="sp"></span><span class="tiny muted">参考决定「像不像」，不决定「形」</span></div>
-      <div class="pad" style="display:flex;flex-direction:column;gap:12px">
-        <div class="drop" id="flowDropRef">
-          <div class="ic">${ico("plus", 16)}</div>
-          <b>放 1–3 张风格参考</b>
-          <span>照片、效果图都行；只在本机预览</span>
-        </div>
-        <input type="file" id="flowFileRef" accept="image/*" multiple hidden>
-        <div class="thumbs" id="flowRefThumbs">${join(FLOW.refs.map((src, i) => tpl`<span class="upthumb"><img src="${src}"><span class="x" data-flow-rm="ref" data-i="${i}">×</span></span>`))}</div>
-        <div class="grp"><div class="grp-h"><b>从参考图里抽风格词</b><span>选完自动进提示词</span></div>${flowChips("style", group("style").options.map((o) => o.zh), FLOW.style)}</div>
-        <div class="grp"><div class="grp-h"><b>主材</b><span>写具体材质名</span></div>${flowChips("material", group("material").options.map((o) => o.zh), FLOW.material)}</div>
-        <div class="grp"><div class="grp-h"><b>光线</b><span>只选一个</span></div>${flowChips("light", group("light").options.map((o) => o.zh), [FLOW.light])}</div>
-      </div>` : ""}
-
-      ${FLOW.step === 3 ? tpl`
-      <div class="card-head"><span class="idx">03</span><h3>写描述</h3><span class="sp"></span><span class="tiny muted">只补模型看不出来的</span></div>
+      <div class="card-head"><span class="idx">02</span><h3>写描述</h3><span class="sp"></span><span class="tiny muted">只补模型看不出来的</span></div>
       <div class="pad" style="display:flex;flex-direction:column;gap:12px">
         <div style="display:grid;grid-template-columns:1fr 120px;gap:10px">
           <label class="field">建筑类型<select class="select" id="flowType">${join(FLOW_TYPES.map((t) => tpl`<option ${t === FLOW.type ? "selected" : ""}>${t}</option>`))}</select></label>
@@ -1052,16 +1053,14 @@ function pageFlow() {
         <div class="grp"><div class="grp-h"><b>负面词</b><span>明确不要的</span></div>${flowChips("neg", NEGATIVES.map((n) => n.zh), FLOW.neg.map((id) => (NEGATIVES.find((n) => n.id === id) || {}).zh).filter(Boolean))}</div>
       </div>` : ""}
 
-      ${FLOW.step === 4 ? tpl`
-      <div class="card-head"><span class="idx">04</span><h3>任务卡</h3><span class="sp"></span><span class="tiny muted">复制 → 打开工具 → 按清单回填</span></div>
+      ${FLOW.step === 3 ? tpl`
+      <div class="card-head"><span class="idx">03</span><h3>任务卡</h3><span class="sp"></span><span class="tiny muted">复制 → 打开工具 → 按清单回填</span></div>
       <div class="pad" style="display:flex;flex-direction:column;gap:12px">
         <div class="polish-bar">
           <div class="seg2" id="flowVariant">
             <button data-variant="natural" class="${FLOW.variant === "natural" ? "on" : ""}">润色版</button>
             <button data-variant="compact" class="${FLOW.variant === "compact" ? "on" : ""}">紧凑版</button>
           </div>
-          <span class="tiny muted" id="flowPolishNote">${r.notes.length ? "润色：" + r.notes[0] : ""}</span>
-          <span class="sp"></span>
           <span class="tiny muted">堆叠原文 ${r.stacked.length} 字 → 润色后 ${r.polished.length} 字</span>
         </div>
         <div class="prompt-box" id="flowPrompt">${r.polished}
@@ -1086,13 +1085,13 @@ function pageFlow() {
       <div class="pad" style="display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px">
         <button class="btn ghost" data-fprev ${FLOW.step === 1 ? "disabled" : ""}>上一步</button>
         <span class="sp"></span>
-        ${FLOW.step < 4 ? tpl`<button class="btn primary" data-fnext>下一步：${["选参考", "写描述", "生成任务卡"][FLOW.step - 1]}</button>` : tpl`<button class="btn primary" data-fdone>完成，回工作流</button>`}
+        ${FLOW.step < 3 ? tpl`<button class="btn primary" data-fnext>下一步：${["写描述", "生成任务卡"][FLOW.step - 1]}</button>` : tpl`<button class="btn primary" data-fdone>新建一条任务</button>`}
       </div>
     </div>
 
     <div class="flow-side">
       <div class="card">
-        <div class="card-head"><span class="idx">TASK</span><h3>这条任务</h3><span class="sp"></span><span class="tiny muted">${FLOW.step === 4 ? "已生成" : "进行中"}</span></div>
+        <div class="card-head"><span class="idx">TASK</span><h3>这条任务</h3><span class="sp"></span><span class="tiny muted">${FLOW.step === 3 ? "已生成" : "进行中"}</span></div>
         <div class="pad" style="display:flex;flex-direction:column;gap:8px">
           <div class="task-thumbs">${FLOW.model ? tpl`<img src="${FLOW.model}">` : ""}${join(FLOW.refs.map((s) => tpl`<img src="${s}">`))}</div>
           <div class="tiny muted" style="display:flex;justify-content:space-between"><span>草模</span><b>${FLOW.model ? "已放" : "未放"}</b></div>
@@ -1104,55 +1103,71 @@ function pageFlow() {
       </div>
       <div class="card pad" style="font-size:11.5px;line-height:1.85;color:var(--text2)">
         <div style="font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--text3);margin-bottom:8px">WHY / 为什么这样走</div>
-        <div>${["先放草模，让「结构」由你控制。", "参考图只决定风格，不决定形。", "描述只补模型看不见的信息。"][FLOW.step - 1]}</div>
-        <div style="margin-top:6px;color:var(--text3)">${["正投影最稳；斜拍会跑形。", "强度 0.6–0.7：风格进得来，形不跑。", "写可数的信息，不写形容词。"][FLOW.step - 1]}</div>
+        <div>${["草模定结构、参考定风格，放同一页少跳一次。", "描述只补模型看不见的信息：层数、架空、屋顶设备。", "任务卡 = 提示词 + 回填清单，复制一次就够。"][FLOW.step - 1]}</div>
+        <div style="margin-top:6px;color:var(--text3)">${["拖拽或点击都能放图；比例、强度这类参数在工具里选，所以写进提示词提醒你。", "写可数的信息，不写形容词。", "满意后存进历史，下次同类项目直接套。"][FLOW.step - 1]}</div>
       </div>
     </div>
   </div>`;
 }
 
 function bindFlow() {
-  const go = (n) => { FLOW.step = Math.max(1, Math.min(4, n)); render(); };
+  const go = (n) => { FLOW.step = Math.max(1, Math.min(3, n)); render(); };
   $$("[data-fstep]").forEach((el) => (el.onclick = () => go(Number(el.dataset.fstep))));
   $$("[data-fnext]").forEach((el) => (el.onclick = () => go(FLOW.step + 1)));
   $$("[data-fprev]").forEach((el) => (el.onclick = () => go(FLOW.step - 1)));
-  $$("[data-fdone]").forEach((el) => (el.onclick = () => go(1)));
+  $$("[data-fdone]").forEach((el) => (el.onclick = () => { FLOW.model = null; FLOW.refs = []; go(1); }));
   $$("[data-ck]").forEach((el) => (el.onclick = (e) => { e.preventDefault(); el.classList.toggle("on"); }));
 
-  const bindPick = (id, cb) => {
-    const el = $("#" + id);
-    if (el) el.onchange = () => cb(el);
-  };
+  const bindPick = (id, cb) => { const el = $("#" + id); if (el) el.onchange = () => cb(el); };
   bindPick("flowType", (el) => { FLOW.type = el.value; });
   bindPick("flowRatio", (el) => { FLOW.ratio = el.value; });
   bindPick("flowFloors", (el) => { FLOW.floors = el.value; });
   bindPick("flowName", (el) => { FLOW.name = el.value; });
   bindPick("flowExtra", (el) => { FLOW.extra = el.value; });
 
-  const upModel = $("#flowDropModel");
-  const fileModel = $("#flowFileModel");
-  if (upModel && fileModel) {
-    upModel.onclick = () => fileModel.click();
-    fileModel.onchange = async () => {
-      const f = fileModel.files && fileModel.files[0];
-      if (!f) return;
-      const thumb = await fileToThumb(f);
-      if (thumb) { FLOW.model = thumb; render(); toast("草模已加入（只存本机）", "ok"); }
+  /* 拖拽 + 点击上传 */
+  const setupDrop = (zoneId, inputId, onFiles) => {
+    const zone = $("#" + zoneId);
+    const input = $("#" + inputId);
+    if (!zone || !input) return;
+    zone.onclick = () => input.click();
+    zone.addEventListener("dragover", (e) => { e.preventDefault(); e.stopPropagation(); zone.classList.add("drag"); });
+    zone.addEventListener("dragleave", (e) => { e.preventDefault(); zone.classList.remove("drag"); });
+    zone.addEventListener("drop", async (e) => {
+      e.preventDefault(); e.stopPropagation();
+      zone.classList.remove("drag");
+      const files = [...(e.dataTransfer?.files || [])].filter((f) => f.type.startsWith("image/"));
+      if (files.length) await onFiles(files);
+    });
+    input.onchange = async () => {
+      const files = [...(input.files || [])].filter((f) => f.type.startsWith("image/"));
+      if (files.length) await onFiles(files);
     };
+  };
+  const setModel = async (files) => {
+    const thumb = await fileToThumb(files[0]);
+    if (thumb) { FLOW.model = thumb; render(); toast("草模已加入（只存本机）", "ok"); }
+  };
+  const addRefs = async (files) => {
+    const room = 3 - FLOW.refs.length;
+    for (const f of files.slice(0, Math.max(0, room))) {
+      const thumb = await fileToThumb(f, 640);
+      if (thumb) FLOW.refs.push(thumb);
+    }
+    if (files.length > room) toast("参考图最多 3 张");
+    render();
+  };
+  setupDrop("flowDropModel", "flowFileModel", setModel);
+  setupDrop("flowDropRef", "flowFileRef", addRefs);
+
+  /* 整个窗口拖入图片时不要打开图片本身 */
+  if (!window.__flowDragBound) {
+    window.__flowDragBound = true;
+    ["dragover", "drop"].forEach((t) => window.addEventListener(t, (e) => {
+      if (!e.target.closest || !e.target.closest(".drop")) e.preventDefault();
+    }));
   }
-  const upRef = $("#flowDropRef");
-  const fileRef = $("#flowFileRef");
-  if (upRef && fileRef) {
-    upRef.onclick = () => fileRef.click();
-    fileRef.onchange = async () => {
-      const files = [...(fileRef.files || [])].slice(0, 3 - FLOW.refs.length);
-      for (const f of files) {
-        const thumb = await fileToThumb(f, 640);
-        if (thumb) FLOW.refs.push(thumb);
-      }
-      render();
-    };
-  }
+
   $$("[data-flow-rm]").forEach((el) => (el.onclick = (e) => {
     e.stopPropagation();
     if (el.dataset.flowRm === "model") FLOW.model = null;
@@ -1164,7 +1179,7 @@ function bindFlow() {
     const g = el.dataset.fg;
     const v = el.dataset.fv;
     if (g === "light" || g === "neg") {
-      if (g === "light") { FLOW.light = v; }
+      if (g === "light") FLOW.light = v;
       else {
         const id = (NEGATIVES.find((n) => n.zh === v) || {}).id;
         if (id) FLOW.neg = FLOW.neg.includes(id) ? FLOW.neg.filter((x) => x !== id) : [...FLOW.neg, id];

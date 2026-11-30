@@ -1,5 +1,5 @@
 // 极简 Service Worker：网络优先，断网回退缓存（避免版本陈旧）
-const CACHE = "render-fast-v4";
+const CACHE = "render-fast-v5";
 const SHELL = ["./", "./index.html", "./app.css", "./app.js", "./data.js", "./analytics.js", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (e) => {

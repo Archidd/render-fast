@@ -492,3 +492,23 @@ body { background: var(--bg); font-size: 13.5px; letter-spacing: 0.01em; }
   .fstep .t { white-space: nowrap; }
   .fline { min-width: 18px; }
 }
+
+
+/* 工作流 3 步版：草模 + 参考同页 */
+.flow-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pair-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.pair-h { display: flex; align-items: baseline; gap: 8px; }
+.pair-h b { font-size: 12px; font-weight: 600; }
+.pair-h span { font-size: 10px; color: var(--text3); }
+.drop { padding: 14px; }
+.drop.has { border-style: solid; border-color: var(--line2); background: #fff; }
+.drop.drag { border-color: var(--text2); background: var(--panel3); }
+.drop.drag .ic { background: var(--text); color: #fff; border-color: var(--text); }
+.flow-pair .ck { padding: 7px 9px; }
+.flow-pair .thumbs { gap: 6px; }
+.flow-pair .upthumb { width: 88px; height: 66px; }
+.flow-pair .grp { gap: 5px; }
+.flow-pair .opt { font-size: 11px; padding: 3px 8px; }
+@media (max-width: 1080px) {
+  .flow-pair { grid-template-columns: 1fr; }
+}
