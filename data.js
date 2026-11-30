@@ -194,3 +194,19 @@ export const FLOW_STEPS = [
   { n: 3, t: "一键跳转", d: "点头部工具卡：复制提示词 + 打开即梦" },
   { n: 4, t: "粘贴生成", d: "Ctrl+V，选比例，点生成；满意的存进历史" },
 ];
+
+
+/* ---------------- 访问统计（默认关闭） ----------------
+ * 把 provider 改成对应平台、填入 id 就会生效。不懂就别动，保持 "none" 即可。
+ *   "baidu"      百度统计：id 是 hm.js 后面那串（如 abc123）
+ *   "umami"      Umami：id 是 website-id，host 是自建地址（如 https://umami.xxx.com）
+ *   "ga4"        Google Analytics 4：id 是 G-XXXXXXX
+ *   "clarity"    Microsoft Clarity：id 是项目 ID
+ *   "cloudflare" Cloudflare Web Analytics：脚本由 CF 自动注入，这里不用填
+ * 只记录匿名操作，不记录提示词内容与用户输入。
+ */
+export const ANALYTICS = {
+  provider: "baidu",
+  id: "386312200949aac349e0e821d552fb19",
+  host: "",
+};

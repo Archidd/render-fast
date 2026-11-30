@@ -1,5 +1,6 @@
 // 出图加速器 · 单页应用（无构建、无依赖）
-import { TOOLS, CHIP_GROUPS, NEGATIVES, PRESETS, FLOW_STEPS } from "./data.js";
+import { TOOLS, CHIP_GROUPS, NEGATIVES, PRESETS, FLOW_STEPS, ANALYTICS } from "./data.js";
+import { initAnalytics, track, trackPage, isOptedOut, setOptOut } from "./analytics.js";
 
 /* ---------------- 极简模板系统（转义 + 可信标记） ---------------- */
 class Safe {
@@ -363,16 +364,16 @@ function bindWorkbench() {
   // 复制
   $("#copy-all").onclick = async () => {
     const ok = await copy(fullText());
-    if (ok) { pushHistory(); renderHistory(); toast("已复制：提示词 + 负面词", "ok"); }
+    if (ok) { track("copy_prompt", { what: "all" }); pushHistory(); renderHistory(); toast("已复制：提示词 + 负面词", "ok"); }
     else toast("复制失败，请手动选择预览框文字", "bad");
   };
   $("#copy-zh").onclick = async () => {
     const ok = await copy(buildZh());
-    if (ok) { pushHistory(); renderHistory(); toast("已复制中文提示词", "ok"); }
+    if (ok) { track("copy_prompt", { what: "zh" }); pushHistory(); renderHistory(); toast("已复制中文提示词", "ok"); }
   };
   $("#copy-en").onclick = async () => {
     const ok = await copy(buildEn());
-    if (ok) { pushHistory(); renderHistory(); toast("已复制英文提示词", "ok"); }
+    if (ok) { track("copy_prompt", { what: "en" }); pushHistory(); renderHistory(); toast("已复制英文提示词", "ok"); }
   };
 
   syncChips();
@@ -467,6 +468,7 @@ async function bridge(toolId) {
   // 先开窗口（同步，避免被拦截），再写剪贴板
   const win = window.open(tool.url, "_blank");
   const ok = await copy(fullText());
+  track("open_tool", { tool: tool.id });
   pushHistory(tool.name);
   renderHistory();
   if (ok) {
@@ -578,6 +580,7 @@ function bindPresets() {
 }
 
 function applyPreset(p, silent) {
+  track("apply_preset", { preset: p.id });
   state.sel = {
     type: p.type,
     style: [...(p.style || [])],
@@ -749,10 +752,23 @@ function pageGuide() {
       <p>5. <b style="color:var(--text)">同一句话跑 3 次</b>再判断好坏，单张好看不代表稳定。</p>
     </div>
 
-    <h2 style="font-size:17px;margin:24px 0 8px">数据在哪</h2>
+    <h2 style="font-size:17px;margin:24px 0 8px">数据与统计</h2>
     <div class="card pad" style="font-size:12.5px;color:var(--text2);line-height:1.8">
-      全部存在这台电脑的浏览器里（localStorage），不上传任何服务器。换电脑前请在浏览器里备份，或者把组合导出。
+      <p>你选的项目、组合、历史，全部存在这台电脑的浏览器里（localStorage），不会上传。</p>
+      <p style="margin-top:8px">为了知道有没有人真的在用，页面会记录<b style="color:var(--text)">匿名</b>的访问与点击（哪个页面、点了哪个工具、复制了几次）；<b style="color:var(--text)">不记录提示词内容、项目名等任何你输入的文字</b>。</p>
+      <label style="display:flex;align-items:flex-start;gap:8px;margin-top:12px;cursor:pointer">
+        <input type="checkbox" id="optout" style="margin-top:2px">
+        <span>不参与匿名统计（不影响任何功能）</span>
+      </label>
     </div>`;
+}
+
+/* ---------------- 说明页：统计开关 ---------------- */
+function bindGuide() {
+  const cb = $("#optout");
+  if (!cb) return;
+  cb.checked = isOptedOut() || navigator.doNotTrack === "1";
+  cb.onchange = () => setOptOut(cb.checked);
 }
 
 /* ---------------- 路由 ---------------- */
@@ -761,7 +777,7 @@ const PAGES = {
   presets: { title: "常用组合", fn: pagePresets, bind: bindPresets },
   tools: { title: "外接工具", fn: pageTools, bind: bindTools },
   history: { title: "历史", fn: pageHistory, bind: bindHistory },
-  guide: { title: "怎么用", fn: pageGuide, bind: () => {} },
+  guide: { title: "怎么用", fn: pageGuide, bind: bindGuide },
 };
 
 const TIPS = [
@@ -793,6 +809,7 @@ function render() {
   const hash = (location.hash || "#/workbench").replace(/^#\/?/, "") || "workbench";
   const route = PAGES[hash] ? hash : "workbench";
   state.route = route;
+  trackPage(route);
   $$(".nav a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === `#/${route}`));
   view.innerHTML = String(PAGES[route].fn());
   PAGES[route].bind();
@@ -814,6 +831,7 @@ document.addEventListener("keydown", (e) => {
     $("#copy-all")?.click();
   }
 });
+initAnalytics(ANALYTICS);
 renderDaily();
 render();
 
