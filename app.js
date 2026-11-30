@@ -211,7 +211,7 @@ function pageWorkbench() {
   <div class="toolstrip">
     ${join(state.tools.map((tool) => tpl`
       <div class="tool-card ${tool.url ? "" : "unset"}" data-tool="${tool.id}">
-        <div class="nm"><span class="dot" style="background:${tool.color}"></span>${tool.name}</div>
+        <div class="nm"><span class="dot"></span>${tool.name}</div>
         <div class="bs">${tool.best}</div>
         <div class="go">${tool.url ? "点击：复制提示词并打开 →" : "点击设置网址 →"}</div>
         <div class="more" data-toolset="${tool.id}">${ico("more", 14)}</div>
@@ -220,7 +220,7 @@ function pageWorkbench() {
 
   <div class="wb">
     <div class="card">
-      <div class="card-head"><h3>项目</h3></div>
+      <div class="card-head"><span class="idx">01</span><h3>项目</h3></div>
       <div class="pad" style="display:flex;flex-direction:column;gap:10px">
         <label class="field">项目名（只用于记录，不会写进提示词）
           <input class="input" id="p-name" placeholder="如：合肥师范宿舍" value="${state.project.name}">
@@ -245,9 +245,10 @@ function pageWorkbench() {
 
     <div class="card">
       <div class="card-head">
-        <h3>拼提示词</h3>
+        <span class="idx">02</span><h3>拼提示词</h3>
         <span class="sp"></span>
-        <div class="tabs">
+        <div class="tabs lang-tabs">
+          <span class="thumb" style="transform:translateX(${state.lang === "en" ? "100%" : "0"})"></span>
           <button class="${state.lang === "zh" ? "on" : ""}" data-lang="zh">中文</button>
           <button class="${state.lang === "en" ? "on" : ""}" data-lang="en">EN</button>
         </div>
@@ -284,7 +285,7 @@ function pageWorkbench() {
 
     <div style="display:flex;flex-direction:column;gap:14px">
       <div class="card">
-        <div class="card-head"><h3>最近</h3><span class="sp"></span><span class="tiny muted" id="hist-count">${state.history.length}</span></div>
+        <div class="card-head"><span class="idx">03</span><h3>最近</h3><span class="sp"></span><span class="tiny muted" id="hist-count">${state.history.length}</span></div>
         <div class="pad">
           <div class="hist" id="hist"></div>
         </div>
@@ -364,16 +365,16 @@ function bindWorkbench() {
   // 复制
   $("#copy-all").onclick = async () => {
     const ok = await copy(fullText());
-    if (ok) { track("copy_prompt", { what: "all" }); pushHistory(); renderHistory(); toast("已复制：提示词 + 负面词", "ok"); }
+    if (ok) { track("copy_prompt", { what: "all" }); pushHistory(); renderHistory(); flashDone($("#copy-all")); toast("已复制：提示词 + 负面词", "ok"); }
     else toast("复制失败，请手动选择预览框文字", "bad");
   };
   $("#copy-zh").onclick = async () => {
     const ok = await copy(buildZh());
-    if (ok) { track("copy_prompt", { what: "zh" }); pushHistory(); renderHistory(); toast("已复制中文提示词", "ok"); }
+    if (ok) { track("copy_prompt", { what: "zh" }); pushHistory(); renderHistory(); flashDone($("#copy-zh")); toast("已复制中文提示词", "ok"); }
   };
   $("#copy-en").onclick = async () => {
     const ok = await copy(buildEn());
-    if (ok) { track("copy_prompt", { what: "en" }); pushHistory(); renderHistory(); toast("已复制英文提示词", "ok"); }
+    if (ok) { track("copy_prompt", { what: "en" }); pushHistory(); renderHistory(); flashDone($("#copy-en")); toast("已复制英文提示词", "ok"); }
   };
 
   syncChips();
@@ -417,6 +418,34 @@ function syncChips() {
   });
 }
 
+function flashDone(btn) {
+  if (!btn) return;
+  const old = btn.innerHTML;
+  btn.classList.add("done");
+  btn.innerHTML = "已复制 ✓";
+  setTimeout(() => {
+    btn.classList.remove("done");
+    btn.innerHTML = old;
+  }, 1400);
+}
+
+function updateStatusBar() {
+  const s = state.sel || {};
+  let sel = 0;
+  if (s.type) sel += 1;
+  if (s.light) sel += 1;
+  if (s.lens) sel += 1;
+  ["style", "material", "mood", "quality"].forEach((k) => { sel += (s[k] || []).length; });
+  sel += (state.neg || []).length;
+  const len = (buildPrompt() || "").length;
+  const a = document.getElementById("st-sel");
+  const b = document.getElementById("st-len");
+  const c = document.getElementById("st-ratio");
+  if (a) a.textContent = String(sel);
+  if (b) b.textContent = String(len);
+  if (c) c.textContent = state.ratio;
+}
+
 function refreshPreview() {
   const el = $("#preview");
   if (!el) return;
@@ -431,6 +460,7 @@ function refreshPreview() {
   }
   const len = $("#pv-len");
   if (len) len.textContent = String(p.length);
+  updateStatusBar();
 }
 
 function renderHistory() {
@@ -817,6 +847,7 @@ function render() {
   $("#crumb").innerHTML = String(tpl`${t ? t.zh + " · " : ""}<b>${PAGES[route].title}</b>`);
   document.getElementById("app").classList.remove("open");
   updateNavCounts();
+  updateStatusBar();
 }
 
 /* ---------------- 启动 ---------------- */

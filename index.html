@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>出图加速器 · 提示词拼装 + 一键跳转</title>
 <meta name="description" content="设计院效果图提效：模块化拼提示词，一键复制并打开即梦/万相/建筑学长">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%232563eb%22/><path d=%22M9 22V10h5a4 4 0 0 1 0 8H9M9 18h5%22 stroke=%22%23ffffff%22 stroke-width=%222.4%22 fill=%22none%22/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%230f1317%22/><path d=%22M9 22V10h5a4 4 0 0 1 0 8H9M9 18h5%22 stroke=%22%23ffffff%22 stroke-width=%222.4%22 fill=%22none%22/></svg>">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#2563eb">
+<meta name="theme-color" content="#f6f7f9">
 <meta property="og:type" content="website">
 <meta property="og:title" content="出图加速器 · 提示词拼装 + 一键跳转">
 <meta property="og:description" content="设计院效果图提效工具：点选式拼提示词，一键复制并打开即梦/万相/建筑学长">
@@ -53,6 +53,16 @@
 
     <main class="view" id="view"></main>
   </div>
+</div>
+
+
+<div class="statusbar" id="statusbar">
+  <span class="live"><i></i>LIVE</span>
+  <span>已选 <b id="st-sel">0</b> 个词</span>
+  <span>字数 <b id="st-len">0</b></span>
+  <span class="hide-sm">比例 <b id="st-ratio">4:5</b></span>
+  <span class="sp"></span>
+  <span class="hide-sm">RF / 0.2</span>
 </div>
 
 <div class="toast-wrap" id="toasts"></div>
