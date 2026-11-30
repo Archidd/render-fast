@@ -106,6 +106,7 @@ function buildZh() {
   if (state.project.extra.trim()) parts.push(state.project.extra.trim());
   const q = optsOf("quality").map((o) => o.zh);
   if (q.length) parts.push(q.join("，"));
+  if (state.ratio) parts.push(`画面比例 ${state.ratio}`);
   return parts.join("，") + "。";
 }
 function buildEn() {
@@ -126,6 +127,7 @@ function buildEn() {
   if (state.project.extra.trim()) parts.push(state.project.extra.trim());
   const q = optsOf("quality").map((o) => o.en);
   if (q.length) parts.push(q.join(", "));
+  if (state.ratio) parts.push(`aspect ratio ${state.ratio}`);
   return parts.join(", ") + ".";
 }
 function buildNegative() {
@@ -430,6 +432,13 @@ function flashDone(btn) {
 }
 
 function updateStatusBar() {
+  if (state.route === "flow") {
+    const a = document.getElementById("st-sel");
+    const b = document.getElementById("st-len");
+    if (a) a.textContent = String((FLOW.style || []).length + (FLOW.material || []).length + (FLOW.quality || []).length + 2);
+    if (b) b.textContent = String(polishFlow().polished.length);
+    return;
+  }
   const s = state.sel || {};
   let sel = 0;
   if (s.type) sel += 1;
@@ -694,7 +703,30 @@ function bindTools() {
 
 /* ---------------- 页面：历史 ---------------- */
 function pageHistory() {
+  const tasks = load("rf:tasks", []);
   return tpl`
+    ${tasks.length ? tpl`
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+        <h2 style="font-size:17px">任务卡</h2>
+        <span class="tiny muted">工作流里「存进历史」的任务，最多 20 条</span>
+        <span class="sp"></span>
+        <button class="btn sm ghost" id="clear-tasks">清空任务</button>
+      </div>
+      ${join(tasks.map((t) => tpl`
+        <div class="card" style="margin-bottom:10px">
+          <div class="card-head" style="padding:10px 14px">
+            <span class="chip amber">${t.name}</span>
+            <span class="tiny muted">${fmtTime(t.ts)}</span>
+            <span class="sp"></span>
+            <button class="btn xs" data-tc="${t.id}">复制</button>
+            <button class="btn xs ghost" data-tdel="${t.id}">删除</button>
+          </div>
+          <div class="pad" style="padding-top:10px">
+            ${t.thumbs && t.thumbs.length ? tpl`<div class="task-thumbs">${join(t.thumbs.map((src) => tpl`<img src="${src}">`))}</div>` : ""}
+            <div class="preview" style="min-height:auto;white-space:pre-wrap">${t.text}</div>
+          </div>
+        </div>`))}
+      <div style="height:18px"></div>` : ""}
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
       <h2 style="font-size:17px">提示词历史</h2>
       <span class="tiny muted">每次复制都会自动存一条，最多 40 条</span>
@@ -723,6 +755,18 @@ function pageHistory() {
 }
 
 function bindHistory() {
+  $$("[data-tc]").forEach((b) => (b.onclick = async () => {
+    const t = load("rf:tasks", []).find((x) => x.id === b.dataset.tc);
+    if (!t) return;
+    const ok = await copy(t.text);
+    toast(ok ? "任务卡已复制" : "复制失败", ok ? "ok" : "bad");
+  }));
+  $$("[data-tdel]").forEach((b) => (b.onclick = () => {
+    save("rf:tasks", load("rf:tasks", []).filter((x) => x.id !== b.dataset.tdel));
+    render();
+  }));
+  const ct = $("#clear-tasks");
+  if (ct) ct.onclick = () => { save("rf:tasks", []); render(); toast("任务已清空"); };
   $$("[data-c]").forEach((b) => {
     b.onclick = async () => {
       const h = state.history.find((x) => x.id === b.dataset.c);
@@ -803,6 +847,7 @@ function bindGuide() {
 
 /* ---------------- 路由 ---------------- */
 const PAGES = {
+  flow: { title: "工作流", fn: pageFlow, bind: bindFlow },
   workbench: { title: "工作台", fn: pageWorkbench, bind: bindWorkbench },
   presets: { title: "常用组合", fn: pagePresets, bind: bindPresets },
   tools: { title: "外接工具", fn: pageTools, bind: bindTools },
@@ -821,6 +866,349 @@ const TIPS = [
   "比例先定好，出完再裁会损失构图。",
 ];
 
+
+/* ================= 工作流：草模 → 参考 → 描述 → 任务卡 ================= */
+const FLOW = {
+  step: 1,
+  model: null,
+  refs: [],
+  type: "住宅立面",
+  style: ["现代简约"],
+  material: ["米白色真石漆"],
+  light: "上午侧光",
+  quality: ["写实摄影", "8K 高清"],
+  neg: ["text", "watermark", "people", "distort"],
+  ratio: "4:5",
+  extra: "",
+  name: "",
+  floors: "11",
+  variant: "natural",
+};
+const FLOW_TYPES = ["住宅立面", "商业立面", "办公塔楼", "文化建筑", "学校建筑", "景观节点"];
+const FLOW_QUALITY = ["写实摄影", "8K 高清", "材质细节清晰", "电影感", "自然景深"];
+
+function dedupe(arr) {
+  return [...new Set(arr.filter(Boolean))];
+}
+
+/* 规则化润色：把堆叠词重排成一句人话，并记录改了什么 */
+function polishFlow(f = FLOW) {
+  const notes = [];
+  const rawStyle = (f.style || []).slice();
+  const styles = dedupe(rawStyle).slice(0, 2);
+  if (rawStyle.length > styles.length) notes.push(`风格只保留前 2 个（避免互相打架）`);
+  const rawMat = dedupe(f.material || []);
+  const mats = rawMat.slice(0, 3);
+  if (rawMat.length > mats.length) notes.push(`主材最多写 3 个，多的去掉了`);
+  const quality = dedupe(f.quality || []);
+  const negs = dedupe((f.neg || []).map((id) => (NEGATIVES.find((n) => n.id === id) || {}).zh).filter(Boolean));
+  const extra = (f.extra || "").trim().replace(/\s+/g, "").replace(/[。；;，,]+$/, "");
+
+  const styleText = styles.length ? styles.join("、") : "";
+  const matText = mats.join("、");
+  const light = f.light || "";
+  const qText = quality.join("、");
+
+  if ((f.style || []).length !== dedupe(f.style || []).length) notes.push("去掉了重复的风格词");
+
+  const natural = [
+    `${f.type}效果图。`,
+    styleText ? `整体采用${styleText}风格${matText ? `，主材为${matText}` : ""}。` : matText ? `主材为${matText}。` : "",
+    light || qText ? `光线为${light || "自然光"}，视角为人视平视${qText ? `；画面为${qText}` : ""}${f.ratio ? `，比例 ${f.ratio}` : ""}。` : "",
+    extra ? `补充：${extra}。` : "",
+  ].filter(Boolean).join("");
+
+  const compact = [
+    `${f.type}效果图`,
+    styleText ? `${styleText}风格` : "",
+    matText,
+    light,
+    "人视平视",
+    qText,
+    f.ratio ? `比例 ${f.ratio}` : "",
+  ].filter(Boolean).join("，") + "。";
+
+  const polished = f.variant === "compact" ? compact : natural;
+  const stacked = [
+    f.type,
+    ...styles,
+    ...mats,
+    light,
+    "人视平视",
+    ...quality,
+    f.ratio ? "比例 " + f.ratio : "",
+    extra,
+  ].filter(Boolean).join("，");
+
+  if (styleText && matText) notes.push("把风格和主材拆成两句，模型不容易漏");
+  notes.push("重排为短句，补了「整体 / 主材 / 光线 / 画面」这类连接词，不再是词的堆叠");
+  notes.push(f.variant === "compact" ? "当前是紧凑版：一行到底，适合直接粘" : "另提供紧凑版：一行到底，适合直接粘");
+  if (f.ratio) notes.push(`把画面比例 ${f.ratio} 写进了提示词（工具里也要选同样的比例）`);
+  if (!extra) notes.push("没有补充描述时，只保留结构 + 风格信息");
+
+  return { polished, compact, stacked, natural: polished === natural ? natural : natural, notes, neg: negs };
+}
+
+function flowNegativeText() {
+  const r = polishFlow();
+  return r.neg.length ? `负面提示词：${r.neg.join("、")}` : "";
+}
+
+function flowTaskText() {
+  const r = polishFlow();
+  const neg = flowNegativeText();
+  return [
+    `【任务】${FLOW.name || FLOW.type} · ${FLOW.ratio}`,
+    ``,
+    `提示词（润色版）：`,
+    r.polished,
+    neg ? `` : "",
+    neg || "",
+    ``,
+    `在工具里回填：`,
+    `1. 选「图生图 / 参考图」`,
+    `2. 草模作为结构参考`,
+    `3. 参考图作为风格参考，强度 0.6–0.7`,
+    `4. 比例 ${FLOW.ratio}`,
+    `5. 负面词粘进「排除」框`,
+  ].filter((x) => x !== "").join("\n");
+}
+
+function fileToThumb(file, max = 760) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+
+function flowChips(group, items, selected) {
+  return tpl`<div class="opts">${join(items.map((name) => tpl`<span class="opt ${selected.includes(name) ? "on" : ""}" data-fg="${group}" data-fv="${name}">${name}</span>`))}</div>`;
+}
+
+function pageFlow() {
+  const r = polishFlow();
+  return tpl`
+  <div class="flow-stepper">
+    ${[1, 2, 3, 4].map((n) => tpl`<div class="fstep ${FLOW.step === n ? "on" : ""} ${FLOW.step > n ? "done" : ""}" data-fstep="${n}"><span class="no">0${n}</span><span class="t">${["放草模", "选参考", "写描述", "任务卡"][n - 1]}</span></div>`).reduce((a, b, i) => i ? raw(String(a) + `<div class="fline ${FLOW.step > i ? "done" : ""}"></div>` + String(b)) : b, raw(""))}
+  </div>
+
+  <div class="flow-grid">
+    <div class="card">
+      ${FLOW.step === 1 ? tpl`
+      <div class="card-head"><span class="idx">01</span><h3>放草模</h3><span class="sp"></span><span class="tiny muted">只本地预览，不上传</span></div>
+      <div class="pad" style="display:flex;flex-direction:column;gap:12px">
+        <div class="drop" id="flowDropModel">
+          <div class="ic">${ico("plus", 16)}</div>
+          <b>拖入草模截图，或点击选择</b>
+          <span>建议正投影或两点透视，画面里不要带文字标注</span>
+        </div>
+        <input type="file" id="flowFileModel" accept="image/*" hidden>
+        <div class="thumbs" id="flowModelThumbs">${FLOW.model ? tpl`<span class="upthumb"><img src="${FLOW.model}"><span class="x" data-flow-rm="model">×</span></span>` : ""}</div>
+        <div class="grp-h"><b>发图前自检</b><span>这三条不过，图生图会跑偏</span></div>
+        <label class="ck on" data-ck><span class="box">✓</span><span><b>视角正、不变形</b><span>正投影或两点透视；手机斜拍会带强透视</span></span></label>
+        <label class="ck on" data-ck><span class="box">✓</span><span><b>没有文字标注</b><span>尺寸、轴号、图名会被当成画面内容画进去</span></span></label>
+        <label class="ck" data-ck><span class="box"></span><span><b>层数与开间清楚</b><span>不清时补一句「共 ${FLOW.floors || 11} 层」</span></span></label>
+      </div>` : ""}
+
+      ${FLOW.step === 2 ? tpl`
+      <div class="card-head"><span class="idx">02</span><h3>选参考</h3><span class="sp"></span><span class="tiny muted">参考决定「像不像」，不决定「形」</span></div>
+      <div class="pad" style="display:flex;flex-direction:column;gap:12px">
+        <div class="drop" id="flowDropRef">
+          <div class="ic">${ico("plus", 16)}</div>
+          <b>放 1–3 张风格参考</b>
+          <span>照片、效果图都行；只在本机预览</span>
+        </div>
+        <input type="file" id="flowFileRef" accept="image/*" multiple hidden>
+        <div class="thumbs" id="flowRefThumbs">${join(FLOW.refs.map((src, i) => tpl`<span class="upthumb"><img src="${src}"><span class="x" data-flow-rm="ref" data-i="${i}">×</span></span>`))}</div>
+        <div class="grp"><div class="grp-h"><b>从参考图里抽风格词</b><span>选完自动进提示词</span></div>${flowChips("style", group("style").options.map((o) => o.zh), FLOW.style)}</div>
+        <div class="grp"><div class="grp-h"><b>主材</b><span>写具体材质名</span></div>${flowChips("material", group("material").options.map((o) => o.zh), FLOW.material)}</div>
+        <div class="grp"><div class="grp-h"><b>光线</b><span>只选一个</span></div>${flowChips("light", group("light").options.map((o) => o.zh), [FLOW.light])}</div>
+      </div>` : ""}
+
+      ${FLOW.step === 3 ? tpl`
+      <div class="card-head"><span class="idx">03</span><h3>写描述</h3><span class="sp"></span><span class="tiny muted">只补模型看不出来的</span></div>
+      <div class="pad" style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:grid;grid-template-columns:1fr 120px;gap:10px">
+          <label class="field">建筑类型<select class="select" id="flowType">${join(FLOW_TYPES.map((t) => tpl`<option ${t === FLOW.type ? "selected" : ""}>${t}</option>`))}</select></label>
+          <label class="field">比例<select class="select" id="flowRatio">${join(["4:5", "3:4", "16:9", "4:3", "1:1"].map((t) => tpl`<option ${t === FLOW.ratio ? "selected" : ""}>${t}</option>`))}</select></label>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <label class="field">层数<input class="input" id="flowFloors" value="${FLOW.floors}"></label>
+          <label class="field">项目名（仅记录）<input class="input" id="flowName" value="${FLOW.name}" placeholder="合肥师范宿舍"></label>
+        </div>
+        <label class="field">补充描述<textarea class="textarea" id="flowExtra" rows="3" placeholder="如：首层架空、屋顶有设备层；裙房三层">${FLOW.extra}</textarea></label>
+        <div class="grp"><div class="grp-h"><b>画质</b><span>基本必选</span></div>${flowChips("quality", FLOW_QUALITY, FLOW.quality)}</div>
+        <div class="grp"><div class="grp-h"><b>负面词</b><span>明确不要的</span></div>${flowChips("neg", NEGATIVES.map((n) => n.zh), FLOW.neg.map((id) => (NEGATIVES.find((n) => n.id === id) || {}).zh).filter(Boolean))}</div>
+      </div>` : ""}
+
+      ${FLOW.step === 4 ? tpl`
+      <div class="card-head"><span class="idx">04</span><h3>任务卡</h3><span class="sp"></span><span class="tiny muted">复制 → 打开工具 → 按清单回填</span></div>
+      <div class="pad" style="display:flex;flex-direction:column;gap:12px">
+        <div class="polish-bar">
+          <div class="seg2" id="flowVariant">
+            <button data-variant="natural" class="${FLOW.variant === "natural" ? "on" : ""}">润色版</button>
+            <button data-variant="compact" class="${FLOW.variant === "compact" ? "on" : ""}">紧凑版</button>
+          </div>
+          <span class="tiny muted" id="flowPolishNote">${r.notes.length ? "润色：" + r.notes[0] : ""}</span>
+          <span class="sp"></span>
+          <span class="tiny muted">堆叠原文 ${r.stacked.length} 字 → 润色后 ${r.polished.length} 字</span>
+        </div>
+        <div class="prompt-box" id="flowPrompt">${r.polished}
+<span class="neg">${flowNegativeText()}</span></div>
+        <div class="polish-notes" id="flowNotes">${join(r.notes.map((n) => tpl`<div>· ${n}</div>`))}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn primary" id="flowCopyTask">复制任务卡（提示词 + 回填清单）</button>
+          <button class="btn" id="flowCopyPrompt">只复制提示词</button>
+          <button class="btn" id="flowSave">存进历史</button>
+        </div>
+        <div class="grp-h" style="margin-top:2px"><b>直接打开工具</b><span>点哪个都会先复制</span></div>
+        <div class="flow-tools">${join(state.tools.map((t) => tpl`<button class="ftool" data-flowtool="${t.id}"><b>${t.name}</b><span>${t.best}</span></button>`))}</div>
+        <div class="grp-h"><b>在工具里回填</b><span>缺一步效果差一半</span></div>
+        <div style="display:flex;flex-direction:column;gap:7px">
+          <label class="ck on" data-ck><span class="box">✓</span><span><b>选「图生图 / 参考图」</b><span>草模作为结构参考</span></span></label>
+          <label class="ck on" data-ck><span class="box">✓</span><span><b>参考强度 0.6–0.7</b><span>太高照抄、太低跑形</span></span></label>
+          <label class="ck"><span class="box"></span><span><b>比例 ${FLOW.ratio}</b><span>与任务卡一致，避免二次裁切</span></span></label>
+          <label class="ck"><span class="box"></span><span><b>负面词粘进「排除」框</b><span>文字、水印、透视畸变</span></span></label>
+        </div>
+      </div>` : ""}
+
+      <div class="pad" style="display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px">
+        <button class="btn ghost" data-fprev ${FLOW.step === 1 ? "disabled" : ""}>上一步</button>
+        <span class="sp"></span>
+        ${FLOW.step < 4 ? tpl`<button class="btn primary" data-fnext>下一步：${["选参考", "写描述", "生成任务卡"][FLOW.step - 1]}</button>` : tpl`<button class="btn primary" data-fdone>完成，回工作流</button>`}
+      </div>
+    </div>
+
+    <div class="flow-side">
+      <div class="card">
+        <div class="card-head"><span class="idx">TASK</span><h3>这条任务</h3><span class="sp"></span><span class="tiny muted">${FLOW.step === 4 ? "已生成" : "进行中"}</span></div>
+        <div class="pad" style="display:flex;flex-direction:column;gap:8px">
+          <div class="task-thumbs">${FLOW.model ? tpl`<img src="${FLOW.model}">` : ""}${join(FLOW.refs.map((s) => tpl`<img src="${s}">`))}</div>
+          <div class="tiny muted" style="display:flex;justify-content:space-between"><span>草模</span><b>${FLOW.model ? "已放" : "未放"}</b></div>
+          <div class="tiny muted" style="display:flex;justify-content:space-between"><span>参考图</span><b>${FLOW.refs.length} 张</b></div>
+          <div class="tiny muted" style="display:flex;justify-content:space-between"><span>已选词</span><b>${(FLOW.style.length + FLOW.material.length + FLOW.quality.length + 2)}</b></div>
+          <div class="tiny muted" style="display:flex;justify-content:space-between"><span>比例</span><b>${FLOW.ratio}</b></div>
+          <div class="tiny muted" style="display:flex;justify-content:space-between"><span>润色后字数</span><b>${r.polished.length}</b></div>
+        </div>
+      </div>
+      <div class="card pad" style="font-size:11.5px;line-height:1.85;color:var(--text2)">
+        <div style="font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--text3);margin-bottom:8px">WHY / 为什么这样走</div>
+        <div>${["先放草模，让「结构」由你控制。", "参考图只决定风格，不决定形。", "描述只补模型看不见的信息。"][FLOW.step - 1]}</div>
+        <div style="margin-top:6px;color:var(--text3)">${["正投影最稳；斜拍会跑形。", "强度 0.6–0.7：风格进得来，形不跑。", "写可数的信息，不写形容词。"][FLOW.step - 1]}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function bindFlow() {
+  const go = (n) => { FLOW.step = Math.max(1, Math.min(4, n)); render(); };
+  $$("[data-fstep]").forEach((el) => (el.onclick = () => go(Number(el.dataset.fstep))));
+  $$("[data-fnext]").forEach((el) => (el.onclick = () => go(FLOW.step + 1)));
+  $$("[data-fprev]").forEach((el) => (el.onclick = () => go(FLOW.step - 1)));
+  $$("[data-fdone]").forEach((el) => (el.onclick = () => go(1)));
+  $$("[data-ck]").forEach((el) => (el.onclick = (e) => { e.preventDefault(); el.classList.toggle("on"); }));
+
+  const bindPick = (id, cb) => {
+    const el = $("#" + id);
+    if (el) el.onchange = () => cb(el);
+  };
+  bindPick("flowType", (el) => { FLOW.type = el.value; });
+  bindPick("flowRatio", (el) => { FLOW.ratio = el.value; });
+  bindPick("flowFloors", (el) => { FLOW.floors = el.value; });
+  bindPick("flowName", (el) => { FLOW.name = el.value; });
+  bindPick("flowExtra", (el) => { FLOW.extra = el.value; });
+
+  const upModel = $("#flowDropModel");
+  const fileModel = $("#flowFileModel");
+  if (upModel && fileModel) {
+    upModel.onclick = () => fileModel.click();
+    fileModel.onchange = async () => {
+      const f = fileModel.files && fileModel.files[0];
+      if (!f) return;
+      const thumb = await fileToThumb(f);
+      if (thumb) { FLOW.model = thumb; render(); toast("草模已加入（只存本机）", "ok"); }
+    };
+  }
+  const upRef = $("#flowDropRef");
+  const fileRef = $("#flowFileRef");
+  if (upRef && fileRef) {
+    upRef.onclick = () => fileRef.click();
+    fileRef.onchange = async () => {
+      const files = [...(fileRef.files || [])].slice(0, 3 - FLOW.refs.length);
+      for (const f of files) {
+        const thumb = await fileToThumb(f, 640);
+        if (thumb) FLOW.refs.push(thumb);
+      }
+      render();
+    };
+  }
+  $$("[data-flow-rm]").forEach((el) => (el.onclick = (e) => {
+    e.stopPropagation();
+    if (el.dataset.flowRm === "model") FLOW.model = null;
+    else FLOW.refs.splice(Number(el.dataset.i), 1);
+    render();
+  }));
+
+  $$("[data-fg]").forEach((el) => (el.onclick = () => {
+    const g = el.dataset.fg;
+    const v = el.dataset.fv;
+    if (g === "light" || g === "neg") {
+      if (g === "light") { FLOW.light = v; }
+      else {
+        const id = (NEGATIVES.find((n) => n.zh === v) || {}).id;
+        if (id) FLOW.neg = FLOW.neg.includes(id) ? FLOW.neg.filter((x) => x !== id) : [...FLOW.neg, id];
+      }
+    } else {
+      const arr = FLOW[g];
+      const i = arr.indexOf(v);
+      if (i >= 0) arr.splice(i, 1); else arr.push(v);
+    }
+    render();
+  }));
+
+  $$("[data-variant]").forEach((el) => (el.onclick = () => { FLOW.variant = el.dataset.variant; render(); }));
+  $$("[data-flowtool]").forEach((el) => (el.onclick = async () => {
+    const id = el.dataset.flowtool;
+    const tool = state.tools.find((t) => t.id === id);
+    if (!tool || !tool.url) { openToolSettings(id); return; }
+    window.open(tool.url, "_blank");
+    const ok = await copy(flowTaskText());
+    track("open_tool", { tool: id, from: "flow" });
+    toast(ok ? `已复制任务卡，打开 ${tool.name}` : `已打开 ${tool.name}，但复制失败`, ok ? "ok" : "bad");
+  }));
+
+  const copyTask = $("#flowCopyTask");
+  if (copyTask) copyTask.onclick = async () => {
+    const ok = await copy(flowTaskText());
+    if (ok) { flashDone(copyTask); toast("任务卡已复制", "ok"); }
+    else toast("复制失败，请手动选择", "bad");
+  };
+  const copyPrompt = $("#flowCopyPrompt");
+  if (copyPrompt) copyPrompt.onclick = async () => {
+    const ok = await copy(polishFlow().polished + (flowNegativeText() ? "\n" + flowNegativeText() : ""));
+    if (ok) { flashDone(copyPrompt); toast("提示词已复制", "ok"); }
+  };
+  const saveBtn = $("#flowSave");
+  if (saveBtn) saveBtn.onclick = () => {
+    const list = load("rf:tasks", []);
+    list.unshift({ id: "t" + Date.now(), ts: new Date().toISOString(), name: FLOW.name || FLOW.type, text: flowTaskText(), thumbs: [FLOW.model, ...FLOW.refs].filter(Boolean).slice(0, 3) });
+    save("rf:tasks", list.slice(0, 20));
+    track("save_task", { type: FLOW.type });
+    toast("已存进历史（本机）", "ok");
+  };
+}
+
 function renderDaily() {
   const el = $("#daily");
   if (!el) return;
@@ -836,8 +1224,8 @@ function updateNavCounts() {
 }
 
 function render() {
-  const hash = (location.hash || "#/workbench").replace(/^#\/?/, "") || "workbench";
-  const route = PAGES[hash] ? hash : "workbench";
+  const hash = (location.hash || "#/flow").replace(/^#\/?/, "") || "flow";
+  const route = PAGES[hash] ? hash : "flow";
   state.route = route;
   trackPage(route);
   $$(".nav a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === `#/${route}`));
