@@ -512,3 +512,286 @@ body { background: var(--bg); font-size: 13.5px; letter-spacing: 0.01em; }
 @media (max-width: 1080px) {
   .flow-pair { grid-template-columns: 1fr; }
 }
+
+
+/* ================= v6 · 冷脸萌：圆润形状 + 柔光层次 ================= */
+:root {
+  --r-xs: 10px;
+  --r-s: 14px;
+  --r-m: 18px;
+  --r-l: 24px;
+  --r-pill: 999px;
+  --shadow-1: 0 1px 2px rgba(15, 19, 23, 0.04);
+  --shadow-2: 0 2px 6px rgba(15, 19, 23, 0.04), 0 14px 34px -14px rgba(15, 19, 23, 0.16);
+  --shadow-3: 0 30px 70px -24px rgba(15, 19, 23, 0.22), 0 4px 12px rgba(15, 19, 23, 0.05);
+  --ring: 0 0 0 4px rgba(15, 19, 23, 0.05);
+}
+
+/* 底色：柔和的冷灰层次 */
+body {
+  background:
+    radial-gradient(1000px 560px at 82% -12%, #eef1f5 0%, transparent 62%),
+    radial-gradient(760px 460px at -8% 108%, #f0f2f5 0%, transparent 60%),
+    var(--bg);
+}
+.sidebar { border-radius: 0 var(--r-l) var(--r-l) 0; background: linear-gradient(180deg, #ffffff, #fbfcfd); }
+.brand-mark { border-radius: 12px; background: linear-gradient(150deg, #26313d, #0f1317); box-shadow: 0 6px 16px -8px rgba(15,19,23,.5), inset 0 1px 0 rgba(255,255,255,.18); }
+.nav a { border-radius: var(--r-pill); padding: 9px 14px; }
+.nav a.on { background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-1); }
+.nav a.on::before { display: none; }
+.daily { border-radius: var(--r-m); background: #fff; box-shadow: var(--shadow-1); }
+
+/* 顶栏：浮起来的圆角条 */
+.topbar { background: rgba(246, 247, 249, 0.72); border-bottom: 0; }
+.topbar .kbd, .topbar .btn { border-radius: var(--r-pill); }
+.chip { border-radius: var(--r-pill); background: #fff; box-shadow: var(--shadow-1); }
+
+/* 卡片：大圆角 + 柔光 + 细内描边 */
+.card {
+  border-radius: var(--r-l);
+  border: 1px solid rgba(15, 19, 23, 0.07);
+  box-shadow: var(--shadow-2);
+  background: linear-gradient(180deg, #ffffff, #fdfefe);
+}
+.card-head { border-bottom-color: rgba(15, 19, 23, 0.06); padding: 13px 16px; }
+.card-head .idx {
+  padding: 2px 7px; border-radius: var(--r-pill); background: var(--panel2);
+  color: var(--text3); font-size: 9px; letter-spacing: .08em;
+}
+.pad { padding: 16px; }
+
+/* 步骤条：悬浮胶囊 */
+.flow-stepper {
+  border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(15, 19, 23, 0.07); box-shadow: var(--shadow-2);
+  backdrop-filter: blur(10px); padding: 8px 14px;
+}
+.fstep { border-radius: var(--r-pill); padding: 5px 10px; }
+.fstep .no { border: 0; background: var(--panel2); color: var(--text3); }
+.fstep.on .no { background: var(--text); color: #fff; box-shadow: 0 4px 12px -6px rgba(15,19,23,.6); }
+.fstep.on { background: var(--panel2); }
+.fline { background: rgba(15,19,23,.08); }
+
+/* 上传区：圆润虚线 + 内圈柔光 */
+.drop {
+  border-radius: var(--r-l); border-width: 1.5px; border-color: rgba(15, 19, 23, 0.14);
+  background: radial-gradient(120% 120% at 50% 0%, #ffffff 0%, #f4f6f8 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
+}
+.drop:hover { border-color: rgba(15,19,23,.28); background: #fff; box-shadow: var(--shadow-2); transform: translateY(-2px); }
+.drop.drag { border-color: var(--text2); box-shadow: var(--ring); transform: scale(1.01); }
+.drop .ic { border-radius: 50%; width: 36px; height: 36px; background: #fff; box-shadow: var(--shadow-1); }
+
+/* 缩略图圆角 */
+.upthumb { border-radius: var(--r-s); box-shadow: var(--shadow-1); }
+.upthumb .x { border-radius: 50%; }
+.task-thumbs img { border-radius: var(--r-xs); }
+
+/* 芯片：全部变胶囊 */
+.opt {
+  border-radius: var(--r-pill); padding: 5px 12px; border-color: rgba(15,19,23,.12);
+  background: #fff; box-shadow: 0 1px 2px rgba(15,19,23,.04);
+}
+.opt:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: rgba(15,19,23,.2); }
+.opt.on { background: var(--text); border-color: var(--text); color: #fff; box-shadow: 0 6px 16px -8px rgba(15,19,23,.7); }
+.opt.on:hover { background: #000; }
+
+/* 按钮：胶囊 + 内高光 */
+.btn { border-radius: var(--r-pill); }
+.btn.primary { box-shadow: 0 8px 20px -10px rgba(15,19,23,.7), inset 0 1px 0 rgba(255,255,255,.22); }
+.btn.primary:hover { box-shadow: 0 14px 30px -12px rgba(15,19,23,.75), inset 0 1px 0 rgba(255,255,255,.22); }
+
+/* 分段 / 滑块：胶囊 */
+.tabs.lang-tabs { border-radius: var(--r-pill); padding: 3px; background: #fff; box-shadow: var(--shadow-1); }
+.tabs.lang-tabs .thumb { border-radius: var(--r-pill); }
+.tabs.lang-tabs button { border-radius: var(--r-pill); padding: 5px 12px; }
+.seg2 { border-radius: var(--r-pill); overflow: hidden; background: #fff; box-shadow: var(--shadow-1); }
+.seg2 button { border-radius: 0; padding: 5px 12px; }
+.seg2 button.on { background: var(--text); }
+
+/* 输入：圆角 + 柔光聚焦 */
+.input, .select, .textarea { border-radius: var(--r-s); background: #fff; box-shadow: inset 0 1px 2px rgba(15,19,23,.03); }
+.input:focus, .select:focus, .textarea:focus { box-shadow: var(--ring); border-color: var(--text2); }
+
+/* 自检 / 任务行：圆角卡片 */
+.ck { border-radius: var(--r-s); background: #fff; box-shadow: 0 1px 2px rgba(15,19,23,.03); }
+.ck.on { border-color: rgba(15,19,23,.12); background: #fff; }
+.ck .box { border-radius: 6px; }
+.ck.on .box { background: var(--text); }
+
+/* 工具卡：圆角 + 浮起 */
+.ftool { border-radius: var(--r-m); box-shadow: var(--shadow-1); }
+.ftool:hover { transform: translateY(-3px); box-shadow: var(--shadow-3); }
+.tool-card { border-radius: var(--r-m); box-shadow: var(--shadow-1); }
+.tool-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); }
+
+/* 预览框 / 任务卡 */
+.prompt-box { border-radius: var(--r-m); background: linear-gradient(180deg, #f7f8fa, #f1f3f5); box-shadow: inset 0 1px 0 rgba(255,255,255,.8); }
+.polish-notes { line-height: 1.9; }
+
+/* 右侧任务面板：吸顶 */
+.flow-side { position: sticky; top: 76px; }
+
+/* 状态条：上圆角 + 模糊 */
+.statusbar { border-radius: var(--r-m) var(--r-m) 0 0; background: rgba(255,255,255,.9); box-shadow: 0 -10px 30px -18px rgba(15,19,23,.25); }
+.statusbar .kbd { border-radius: var(--r-pill); }
+
+/* 弹窗 / 提示 */
+.modal { border-radius: var(--r-l); }
+.modal-f { border-radius: 0 0 var(--r-l) var(--r-l); }
+.toast { border-radius: var(--r-pill); }
+
+/* 其他页：统一圆润 */
+.hist-item, .preset, .step, .road .c, .empty { border-radius: var(--r-m); }
+
+/* 微动效：让“冷脸”偶尔卖个萌 */
+@keyframes softFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+.flow-side .card:first-child { animation: softFloat 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .flow-side .card:first-child { animation: none; } }
+
+
+/* ================= v6.1 层次加深 ================= */
+.view { position: relative; z-index: 1; }
+.view::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(520px 320px at 12% 8%, rgba(15,19,23,.05), transparent 70%),
+    radial-gradient(620px 380px at 92% 92%, rgba(15,19,23,.045), transparent 70%);
+}
+.card-head { background: linear-gradient(180deg, rgba(246,247,249,.85), rgba(255,255,255,0)); }
+.card-head h3 { font-size: 13px; }
+.pair-col {
+  background: #fbfcfd; border: 1px solid rgba(15,19,23,.055);
+  border-radius: var(--r-m); padding: 12px;
+}
+.flow-pair { gap: 12px; }
+.drop { background: #fff; }
+.fstep .no { width: 26px; height: 26px; font-size: 10.5px; }
+.fstep.on { background: #fff; box-shadow: var(--shadow-1); }
+.fstep.on .no { box-shadow: 0 8px 18px -8px rgba(15,19,23,.7); }
+.flow-stepper { box-shadow: var(--shadow-3); }
+.prompt-box { border: 1px solid rgba(15,19,23,.05); }
+.flow-side .card:first-child {
+  background: linear-gradient(180deg, #ffffff, #f8fafb);
+}
+.ftool { background: #fff; }
+.tool-card { background: #fff; }
+
+
+/* ================= v7 · 松：留白放大 ================= */
+@media (min-width: 861px) { .app { grid-template-columns: 224px minmax(0, 1fr); } }
+.view { padding: 30px 36px 96px; max-width: 1440px; }
+.flow-stepper { margin-bottom: 20px; padding: 10px 18px; }
+.flow-grid { gap: 20px; }
+.flow-side { gap: 16px; }
+.card-head { padding: 16px 20px; }
+.pad { padding: 20px 22px 22px; }
+.card-b { gap: 16px; }
+.flow-pair { gap: 18px; }
+.pair-col { padding: 16px; gap: 12px; }
+.pair-h { margin-bottom: 2px; }
+.drop { padding: 26px 18px; gap: 9px; }
+.grp { gap: 9px; }
+.grp-h { margin-bottom: 2px; }
+.chips, .opts { gap: 8px; }
+.opt { padding: 6px 14px; }
+.ck { padding: 10px 12px; gap: 10px; }
+.field { gap: 8px; }
+.input, .select, .textarea { padding: 10px 12px; }
+.flow-tools { gap: 10px; }
+.ftool { padding: 12px 14px; }
+.prompt-box { padding: 18px; line-height: 2; }
+.polish-bar { gap: 12px; margin-bottom: 2px; }
+.polish-notes { font-size: 11px; line-height: 2.05; }
+.btn { height: 34px; padding: 0 18px; }
+.btn.sm { height: 30px; padding: 0 12px; }
+.statusbar { height: 34px; padding: 0 28px; }
+.sidebar { padding: 18px 14px 14px; }
+.nav a { padding: 10px 14px; }
+.brand { padding: 0 8px 20px; }
+.daily { padding: 12px 12px; }
+@media (max-width: 1080px) {
+  .view { padding: 22px 20px 88px; }
+  .flow-grid { gap: 16px; }
+}
+
+
+@media (max-width: 860px) {
+  .view { padding: 16px 14px 88px; }
+  .flow-stepper { padding: 8px 12px; }
+  .card-head { padding: 12px 14px; }
+  .pad { padding: 14px; }
+  .drop { padding: 20px 14px; }
+}
+
+
+/* ================= v8 · 浅灰曲线背景 ================= */
+.bg-curves {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: 0; pointer-events: none; opacity: .9;
+}
+.app { position: relative; z-index: 2; }
+.view::before { z-index: -1; }
+@media (max-width: 860px) {
+  .bg-curves { opacity: .6; }
+}
+
+
+/* v8.1：卡片半透明，让背景曲线微微透上来 */
+.card {
+  background: linear-gradient(180deg, rgba(255,255,255,.94), rgba(253,254,254,.93));
+  backdrop-filter: blur(2px);
+}
+.flow-stepper { background: rgba(255,255,255,.9); }
+.sidebar { background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(251,252,253,.94)); }
+
+
+/* ================= v12 · 结构线 + 渐变色块 ================= */
+:root { --side: 224px; --pad: 36px; }
+.deco {
+  position: fixed;
+  left: calc(var(--side) + var(--pad)); right: var(--pad);
+  top: 90px; bottom: 34px;
+  z-index: 0; pointer-events: none; overflow: hidden;
+  isolation: isolate;
+}
+/* 网格：竖线 1/4 版心、横线 1/3 高度 */
+.deco::before {
+  content: ""; position: absolute; inset: 0; z-index: 2;
+  background-image:
+    linear-gradient(to right, rgba(15,19,23,.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15,19,23,.035) 1px, transparent 1px);
+  background-size: 25% 100%, 100% 33.3333%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 76%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 76%, transparent 100%);
+}
+/* 版心轴线 */
+.deco .axis { position: absolute; background: rgba(15,19,23,.06); z-index: 2; }
+.deco .ax { top: 0; bottom: 0; width: 1px; left: 0; }
+.deco .ay { left: 0; right: 0; height: 1px; bottom: 0; opacity: .7; }
+/* 卡片略透明，让色块从底下透出来 */
+.card { background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(253,254,254,.86)); }
+@media (max-width: 860px) {
+  :root { --side: 0px; --pad: 14px; }
+  .deco { top: 74px; }
+  .deco .b1 { width: 380px; height: 300px; right: -120px; bottom: -90px; }
+  .deco .b2 { width: 260px; height: 220px; left: -90px; top: -80px; }
+  .deco .b3, .deco .b4, .deco .ax { display: none; }
+}
+
+
+/* ================= v14 · 大范围渐变底 + 结构网格 ================= */
+/* 四角大半径渐变，过渡拉长到 70%–88%，覆盖整页 */
+body {
+  background:
+    radial-gradient(1400px 1000px at 104% 106%, rgba(170,193,222,.55) 0%, rgba(190,208,229,.34) 28%, rgba(213,225,238,.16) 55%, rgba(246,247,249,0) 78%),
+    radial-gradient(1150px 900px at -4% -6%, rgba(230,214,189,.5) 0%, rgba(236,224,204,.28) 30%, rgba(241,233,219,.12) 56%, rgba(246,247,249,0) 80%),
+    radial-gradient(1200px 900px at -6% 108%, rgba(192,214,203,.45) 0%, rgba(206,221,212,.25) 30%, rgba(224,233,227,.1) 58%, rgba(246,247,249,0) 82%),
+    radial-gradient(1000px 760px at 106% -4%, rgba(185,201,224,.4) 0%, rgba(203,214,229,.22) 32%, rgba(225,231,240,.08) 60%, rgba(246,247,249,0) 84%),
+    var(--bg);
+  background-attachment: fixed;
+}
+/* 卡片保留半透明，让渐变透上来 */
+.card { background: linear-gradient(180deg, rgba(255,255,255,.88), rgba(252,253,254,.84)); }
+.flow-stepper { background: rgba(255,255,255,.82); }
+.sidebar { background: linear-gradient(180deg, rgba(255,255,255,.94), rgba(251,252,253,.9)); }
